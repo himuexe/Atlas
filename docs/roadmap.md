@@ -1,8 +1,8 @@
 # Roadmap
 
-Last verified: 2026-10-14
+Last verified: 2026-12-21
 
-Atlas is in active development. The core V1 experience and its local data-management foundation are complete; verification and refinement are the next priorities.
+Atlas's local-first V1 core and data-management foundation are complete. The Campaign experience is now active development, using existing Goals, Focus, and Streaks as the source of truth rather than duplicating them.
 
 ## Completed
 
@@ -30,9 +30,22 @@ Atlas is in active development. The core V1 experience and its local data-manage
 | --- | --- |
 | Quality verification | Add feature-level tests and run accessibility and responsive UI checks. |
 
-## Deferred, not committed — Personal motivation
+## Active: Campaign and execution progression
 
-Daily Check-ins, XP, levels, milestones, and weekly recap are deferred from the active roadmap. They are not shown on the dashboard, and no Progress page is planned. Existing check-in and XP records remain in the local database and in backups; see [ADR-009](adr-009-gamification-deferred.md), which supersedes [ADR-008](adr-008-personal-gamification.md).
+| Area | Delivered functionality |
+| --- | --- |
+| Direction | Persist personal Vision and Anti-Vision independently of a campaign |
+| Campaign | Keep one active campaign with a flexible optional target date, linked Main Quest, optional Boss Fight milestone, and personal Game Rules |
+| Daily Quests | Select up to three existing Focus items or habits; completing a selected Focus item awards XP once, while a selected habit can earn XP once on each scheduled completion day |
+| Proof of Execution | Record dated reflections, results, or deliverables linked to the active Main Quest; preserve records when a campaign ends |
+| Progression | Private levels derived from the complete XP ledger and execution milestones derived from daily-quest XP; XP is never removed and missed days carry no penalty |
+| Data ownership | Campaign state, quests, proof, and XP are included in SQLite backups and cleared by Settings reset; existing check-in records remain preserved |
+
+Daily Check-ins and weekly recap remain deferred. The Campaign interface is the active home for quest-based progression; no separate Progress page is planned.
+
+## Deferred — Daily check-ins and weekly recap
+
+Daily Check-ins and weekly recap remain deferred. Campaign execution XP and levels are active under [ADR-011](adr-011-campaign-progression.md), which supersedes the broad gamification deferral in [ADR-009](adr-009-gamification-deferred.md). Existing check-in and XP records remain in the local database and in backups.
 
 The separately approved visit streak records one local visit per calendar day. It is informational only: it does not create a check-in, award XP, or count as a habit completion.
 

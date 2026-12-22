@@ -4,7 +4,10 @@
 
 ### Added
 
-- Dashboard gamification removed from the home view; existing check-in and XP records retained while the features are deferred.
+- Campaign page for persistent Vision and Anti-Vision, one flexible-horizon Main Quest linked to a Goal, an optional Boss Fight milestone, personal Game Rules, linked Focus/habit Daily Quests, and mixed-format Proof of Execution.
+- Private execution XP, levels, and ledger-derived milestones; Focus quests award once and recurring habit quests award once per local scheduled day. XP is never deducted, missed days are not penalized, and visit streaks do not award XP.
+- Campaign state, quest links, proof records, and XP source IDs persist in SQLite, migrate additively, and are included in backup export/import and Settings reset.
+- Removed the check-in card and weekly recap from the Dashboard; campaign progression stays on its own page with only a restrained level summary on the Dashboard.
 - Local visit streak recorded once per local calendar day and shown neutrally on the dashboard; visit data is backed up and cleared on reset.
 - Optional weekday rest schedules for habits, with a more readable seven-day status view and streaks calculated over scheduled days. Schedule changes apply to past dates too, so newly designating a weekday as rest can bridge earlier completions across it.
 - Goals now support a calm, accessible outcome-and-milestone roadmap (up to five ordered steps), while outcome completion remains manual.
@@ -22,8 +25,7 @@
 
 ### Documentation
 
-- Updated project status, roadmap, architecture, and persistence decisions to match the implementation on 2026-08-04.
-- Deferred dashboard gamification and superseded ADR-008 with ADR-009; existing check-in and XP data remains preserved.
+- Added ADR-011 for campaign-based execution progression; Daily Check-ins and weekly recap remain deferred.
 
 ### Cleanup
 
@@ -31,4 +33,4 @@
 
 ### Deferred
 
-- Daily Check-ins, XP, levels, milestones, and weekly recap are deferred and not on the active roadmap.
+- Daily Check-ins and weekly recap remain deferred and are not on the active roadmap.

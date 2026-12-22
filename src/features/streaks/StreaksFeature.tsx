@@ -1,10 +1,35 @@
+import { useState } from 'react';
 import { StreakInputForm } from './StreakInputForm';
 import { StreakHabitCard } from './StreakHabitCard';
 import { useStreaksContext } from './StreakContext';
 import { AnimatePresence } from 'motion/react';
+import { useCampaignContext } from '../campaign/CampaignContext';
 
 export function StreaksFeature() {
   const { habits, addHabit, updateRestDays, toggleToday, removeHabit, totalHabits, completedToday, scheduledToday, bestStreak } = useStreaksContext();
+  const { activeCampaign, quests, recordQuestCompletion } = useCampaignContext();
+  const [questError, setQuestError] = useState('');
+  const [questMessage, setQuestMessage] = useState('');
+
+  const handleToggleToday = (id: string) => {
+    const habit = habits.find((candidate) => candidate.id === id);
+    toggleToday(id);
+    setQuestMessage('');
+    setQuestError('');
+    if (!habit || habit.todayIsRestDay || !activeCampaign) return;
+    if (!quests.some((quest) => quest.sourceType === 'habit' && quest.sourceId === id)) return;
+    if (habit.completedToday) {
+      setQuestMessage('Habit completion undone. XP already earned today is kept.');
+      return;
+    }
+
+    void recordQuestCompletion('habit', id, habit.name)
+      .then(() => setQuestMessage('Campaign quest completed · +10 XP.'))
+      .catch((error: unknown) => {
+        console.error('Failed to award habit quest XP', error);
+        setQuestError('The habit was completed, but its quest XP could not be saved.');
+      });
+  };
 
   return (
     <div className="streaks-feature space-y-6">
@@ -15,6 +40,8 @@ export function StreaksFeature() {
           Build momentum with a few habits. Mark them complete each day to keep your streak going.
         </p>
       </header>
+      {questError ? <p role="alert" className="text-sm text-red-200">{questError}</p> : null}
+      {questMessage ? <p role="status" aria-live="polite" className="text-sm text-zinc-300">{questMessage}</p> : null}
 
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
@@ -56,7 +83,7 @@ export function StreaksFeature() {
                     <StreakHabitCard
                       key={habit.id}
                       habit={habit}
-                      onToggleToday={toggleToday}
+                      onToggleToday={handleToggleToday}
                       onUpdateRestDays={updateRestDays}
                       onRemove={removeHabit}
                     />

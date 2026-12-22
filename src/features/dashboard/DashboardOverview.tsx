@@ -6,6 +6,9 @@ import { useJournalContext } from '../journal/JournalContext';
 import { useStreaksContext } from '../streaks/StreakContext';
 import { useVisitStreakContext } from '../visits/VisitStreakContext';
 import { DashboardAtmosphere } from '../../components/ui/DashboardAtmosphere';
+import { useCampaignContext } from '../campaign/CampaignContext';
+import { useGoalsContext } from '../goals/GoalsContext';
+import { useGamificationContext } from '../gamification/GamificationContext';
 
 export function DashboardOverview() {
   const { items, completedCount } = useFocus();
@@ -13,6 +16,9 @@ export function DashboardOverview() {
   const { latestEntry, entries } = useJournalContext();
   const { totalHabits, completedToday, scheduledToday, bestStreak } = useStreaksContext();
   const { currentStreak: visitStreak } = useVisitStreakContext();
+  const { activeCampaign, quests } = useCampaignContext();
+  const { goals } = useGoalsContext();
+  const { level } = useGamificationContext();
 
   const focusSummary = useMemo(() => {
     if (items.length === 0) return 'Choose up to three priorities that will make today feel meaningful.';
@@ -38,6 +44,10 @@ export function DashboardOverview() {
   }, [completedCount, entries.length, items.length]);
 
   const todayLabel = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  const mainQuest = goals.find((goal) => goal.id === activeCampaign?.mainGoalId);
+  const campaignSummary = activeCampaign
+    ? `${mainQuest?.title ?? 'Choose a Main Quest'} · ${quests.length} Daily Quest${quests.length === 1 ? '' : 's'} · Level ${level.level}`
+    : 'Set your direction and choose one meaningful campaign.';
   const focusProgressClass = items.length === 0
     ? 'w-0'
     : completedCount === items.length
@@ -114,6 +124,7 @@ export function DashboardOverview() {
           <DashboardCard title="Health Snapshot" description={healthSummary} to="/health" actionLabel="Open" />
           <DashboardCard title="Journal" description={journalSummary} badge={`${entries.length} saved`} to="/journal" actionLabel="Write" />
           <DashboardCard title="Streaks" description={totalHabits === 0 ? 'Choose a habit and let consistency build quietly.' : `${completedToday}/${totalHabits} complete today · best streak ${bestStreak}`} to="/streaks" actionLabel="View" />
+          <DashboardCard title="Campaign" description={campaignSummary} badge={`Level ${level.level}`} to="/campaign" actionLabel="Open" />
         </div>
       </section>
       </div>

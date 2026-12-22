@@ -9,6 +9,7 @@ export type StartupPage =
   | '/streaks'
   | '/savings'
   | '/goals'
+  | '/campaign'
   | '/notes'
   | '/settings';
 
@@ -17,7 +18,7 @@ const LEGACY_STORAGE_KEY = 'atlas.startupPage';
 const DEFAULT_STARTUP_PAGE: StartupPage = '/dashboard';
 
 const validStartupPages: StartupPage[] = [
-  '/dashboard', '/focus', '/health', '/journal', '/streaks', '/savings', '/goals', '/notes', '/settings',
+  '/dashboard', '/focus', '/health', '/journal', '/streaks', '/savings', '/goals', '/campaign', '/notes', '/settings',
 ];
 
 function isStartupPage(value: string): value is StartupPage {

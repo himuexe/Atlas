@@ -9,6 +9,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { StreaksPage } from './pages/StreaksPage';
 import { GoalsPage } from './pages/GoalsPage';
 import { NotesPage } from './pages/NotesPage';
+import { CampaignPage } from './pages/CampaignPage';
 import { FocusProvider } from './features/focus/FocusContext';
 import { HealthProvider } from './features/health/HealthContext';
 import { JournalProvider } from './features/journal/JournalContext';
@@ -19,6 +20,7 @@ import { GoalsProvider } from './features/goals/GoalsContext';
 import { NotesProvider } from './features/notes/NotesContext';
 import { GamificationProvider } from './features/gamification/GamificationContext';
 import { VisitStreakProvider } from './features/visits/VisitStreakContext';
+import { CampaignProvider } from './features/campaign/CampaignContext';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { pageTransition, pageTransitionVariants } from './components/ui/motionPresets';
 
@@ -35,9 +37,11 @@ function App() {
                     <GoalsProvider>
                       <NotesProvider>
                         <GamificationProvider>
-                          <AppShell>
-                            <AppRoutes />
-                          </AppShell>
+                          <CampaignProvider>
+                            <AppShell>
+                              <AppRoutes />
+                            </AppShell>
+                          </CampaignProvider>
                         </GamificationProvider>
                       </NotesProvider>
                     </GoalsProvider>
@@ -77,6 +81,7 @@ function AppRoutes() {
           <Route path="/savings" element={<SavingsPage />} />
           <Route path="/goals" element={<GoalsPage />} />
           <Route path="/notes" element={<NotesPage />} />
+          <Route path="/campaign" element={<CampaignPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate replace to={startupPage} />} />
         </Routes>

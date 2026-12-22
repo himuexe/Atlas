@@ -2,7 +2,7 @@
 
 Atlas is a calm, local-first personal operating system for deciding what matters today. It is intentionally focused: the product favors a small number of useful views over a busy productivity dashboard.
 
-**Project status:** V1 is feature-complete and in release validation. Personal gamification is deferred; Atlas is prioritizing a calm, focused core experience. See the [roadmap](docs/roadmap.md) for the precise status.
+**Project status:** The local-first V1 core is feature-complete. The Campaign experience is now active development, connecting personal direction, existing goals, daily execution, and private non-punitive progression. See the [roadmap](docs/roadmap.md) for the precise status.
 
 ## What is available now
 
@@ -14,6 +14,7 @@ Atlas is a calm, local-first personal operating system for deciding what matters
 - Savings: record income, expenses, and savings entries
 - Goals and Notes: lightweight personal planning and capture, with optional ordered goal milestones
 - Settings: select a startup page, reset all local data, and import/export the SQLite-backed data store
+- Campaign: write persistent Vision and Anti-Vision, connect one active campaign to a Goal and milestone, choose up to three Focus or habit quests, record proof, and earn private XP for execution
 
 ## Current limitations
 
@@ -22,7 +23,7 @@ Atlas is a calm, local-first personal operating system for deciding what matters
 
 ## Deferred
 
-Daily Check-ins, XP, levels, milestones, and weekly recap are not on the active roadmap. Existing check-in and XP data remains in local storage and backups. Atlas does not use visit tracking to create check-ins or award XP.
+Daily Check-ins and weekly recap remain deferred. Campaign quest XP and levels are active; existing check-in and XP records remain preserved in the local SQLite database and backups. Visit tracking remains informational and does not create check-ins or award XP.
 
 ## Technology
 

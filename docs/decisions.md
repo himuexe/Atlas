@@ -242,13 +242,13 @@ The existing product already records the actions that matter: focus completion, 
 
 ## Gamification deferred from the active roadmap
 
-**Status:** Accepted
+**Status:** Superseded in part by [ADR-011](adr-011-campaign-progression.md)
 
 ### Decision
 
-Daily Check-ins, XP, levels, milestones, and weekly recap are deferred and are not part of the active V2 roadmap. They are removed from the dashboard, and no replacement Progress page will be added at this time.
+Daily Check-ins and weekly recap remain deferred. Campaign-based XP and levels are active on the Campaign page under ADR-011. No separate Progress page is planned.
 
-Existing check-in and XP data remains in the local SQLite database and backups. The visit streak is a separate informational feature and does not create check-ins, award XP, or count as habit completion.
+Existing check-in and XP data remains in the local SQLite database and backups. The visit streak is separate and informational; it does not create check-ins, award XP, or count as habit completion.
 
 See [the full ADR](adr-009-gamification-deferred.md).
 
@@ -274,7 +274,21 @@ The visual refresh benefits from subtle motion and genuine spatial depth, but At
 - The Savings category uses a small listbox-backed custom select because the native popup rendered with browser-default white/blue styling; its selection state remains the existing feature-local React state.
 - The ambient scene targets a maximum of 30 FPS, pauses when hidden/offscreen, observes reduced-motion preferences, disposes resources on unmount, and has a CSS fallback.
 - Motion changes presentation only; it does not alter routes, data flow, persistence, feature logic, or product scope.
-- Text-heavy pages remain still, and no deferred ADR-009 gamification concepts are introduced.
+- Text-heavy pages remain still, and no Daily Check-ins or weekly recap are introduced.
+
+---
+
+# ADR-011
+
+## Campaign-based execution progression
+
+**Status:** Accepted
+
+### Decision
+
+Persistent Vision and Anti-Vision guide one active campaign. Its Main Quest and optional Boss Fight reuse existing Goals and milestones; Daily Quests reuse Focus items and habits. Completing linked actions earns private, idempotent XP. Proof of Execution records reflections, results, or deliverables.
+
+XP is never removed, missed days are not penalized, and visit streaks do not earn XP. Daily Check-ins and weekly recap remain deferred. See [the full ADR](adr-011-campaign-progression.md).
 
 ---
 

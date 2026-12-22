@@ -9,6 +9,7 @@ const navigation = [
   { label: 'Streaks', path: '/streaks' },
   { label: 'Savings', path: '/savings' },
   { label: 'Goals', path: '/goals' },
+  { label: 'Campaign', path: '/campaign' },
   { label: 'Notes', path: '/notes' },
   { label: 'Settings', path: '/settings' },
 ];

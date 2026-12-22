@@ -11,6 +11,7 @@ import { useGoalsContext } from '../goals/GoalsContext';
 import { useNotesContext } from '../notes/NotesContext';
 import { useGamificationContext } from '../gamification/GamificationContext';
 import { useVisitStreakContext } from '../visits/VisitStreakContext';
+import { useCampaignContext } from '../campaign/CampaignContext';
 
 const startupOptions = [
   { label: 'Dashboard', value: '/dashboard' as const },
@@ -20,6 +21,7 @@ const startupOptions = [
   { label: 'Streaks', value: '/streaks' as const },
   { label: 'Savings', value: '/savings' as const },
   { label: 'Goals', value: '/goals' as const },
+  { label: 'Campaign', value: '/campaign' as const },
   { label: 'Notes', value: '/notes' as const },
   { label: 'Settings', value: '/settings' as const },
 ];
@@ -33,7 +35,8 @@ export function SettingsFeature() {
   const { entries: savingsEntries, reset: resetSavings } = useSavingsContext();
   const { goals, reset: resetGoals } = useGoalsContext();
   const { notes, reset: resetNotes } = useNotesContext();
-  const { level, currentCheckInStreak, allCheckIns, reset: resetGamification } = useGamificationContext();
+  const { level, reset: resetGamification } = useGamificationContext();
+  const { reset: resetCampaign } = useCampaignContext();
   const { reset: resetVisitStreak } = useVisitStreakContext();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [statusMessage, setStatusMessage] = useState('');
@@ -69,6 +72,7 @@ export function SettingsFeature() {
         resetSettings(),
         resetVisitStreak(),
         resetGamification(),
+        resetCampaign(),
       ]);
       await flushDatabaseSave();
       setStatusMessage('All local data has been cleared.');
@@ -207,16 +211,8 @@ export function SettingsFeature() {
               <p className="mt-2 text-2xl font-semibold tracking-tight text-white">{notes.length}</p>
             </div>
             <div className="rounded-[20px] border border-white/10 bg-white/[0.03] p-4">
-              <p className="text-[11px] uppercase tracking-[0.32em] text-zinc-500">Check-ins</p>
-              <p className="mt-2 text-2xl font-semibold tracking-tight text-white">{allCheckIns.length}</p>
-            </div>
-            <div className="rounded-[20px] border border-white/10 bg-white/[0.03] p-4">
-              <p className="text-[11px] uppercase tracking-[0.32em] text-zinc-500">Current streak</p>
-              <p className="mt-2 text-2xl font-semibold tracking-tight text-white">🔥 {currentCheckInStreak}</p>
-            </div>
-            <div className="rounded-[20px] border border-white/10 bg-white/[0.03] p-4">
               <p className="text-[11px] uppercase tracking-[0.32em] text-zinc-500">Atlas level</p>
-              <p className="mt-2 text-2xl font-semibold tracking-tight text-white">{level.level}</p>
+              <p className="mt-2 text-2xl font-semibold tracking-tight text-white">{level.level} · {level.totalXP} XP</p>
             </div>
           </div>
 

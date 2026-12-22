@@ -123,7 +123,9 @@ CREATE TABLE IF NOT EXISTS xp_events (
   amount INTEGER NOT NULL,
   streakLength INTEGER NOT NULL,
   description TEXT NOT NULL,
-  createdAt TEXT NOT NULL
+  createdAt TEXT NOT NULL,
+  sourceType TEXT,
+  sourceId TEXT
 );
 
 CREATE TABLE IF NOT EXISTS milestones (
@@ -133,6 +135,23 @@ CREATE TABLE IF NOT EXISTS milestones (
   unlockedAt TEXT,
   description TEXT NOT NULL,
   UNIQUE(type, threshold)
+);
+
+CREATE TABLE IF NOT EXISTS campaign_quests (
+  id TEXT PRIMARY KEY,
+  sourceType TEXT NOT NULL CHECK (sourceType IN ('focus', 'habit')),
+  sourceId TEXT NOT NULL,
+  createdAt TEXT NOT NULL,
+  UNIQUE(sourceType, sourceId)
+);
+
+CREATE TABLE IF NOT EXISTS campaign_proofs (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN ('reflection', 'result', 'deliverable')),
+  content TEXT NOT NULL,
+  createdAt TEXT NOT NULL,
+  goalId TEXT,
+  goalTitle TEXT
 );
 `;
 
@@ -231,6 +250,22 @@ function ensureSchema() {
   if (!streakColumns.includes('restDays')) {
     db.run("ALTER TABLE streak_habits ADD COLUMN restDays TEXT NOT NULL DEFAULT '[]';");
   }
+
+  const xpColumns = getTableColumns('xp_events');
+  if (!xpColumns.includes('sourceType')) {
+    db.run('ALTER TABLE xp_events ADD COLUMN sourceType TEXT;');
+  }
+  if (!xpColumns.includes('sourceId')) {
+    db.run('ALTER TABLE xp_events ADD COLUMN sourceId TEXT;');
+  }
+  db.run(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_xp_events_focus_source
+      ON xp_events(sourceType, sourceId)
+      WHERE sourceType = 'focus' AND sourceId IS NOT NULL;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_xp_events_habit_source_date
+      ON xp_events(sourceType, sourceId, date)
+      WHERE sourceType = 'habit' AND sourceId IS NOT NULL;
+  `);
 
   const waterUnitMigration = queryRows('SELECT value FROM settings WHERE key = ? LIMIT 1;', [WATER_BOTTLES_MIGRATION_KEY]);
   if (waterUnitMigration.length === 0) {
@@ -591,6 +626,133 @@ export async function removeSettingFromDB(key: string) {
   scheduleSave();
 }
 
+const CAMPAIGN_DIRECTION_KEY = 'campaign-direction';
+const ACTIVE_CAMPAIGN_KEY = 'active-campaign';
+
+export async function getCampaignDirectionFromDB() {
+  const value = await getSettingFromDB(CAMPAIGN_DIRECTION_KEY);
+  return value
+    ? JSON.parse(value) as { vision: string; antiVision: string }
+    : { vision: '', antiVision: '' };
+}
+
+export async function saveCampaignDirectionInDB(direction: { vision: string; antiVision: string }) {
+  await setSettingInDB(CAMPAIGN_DIRECTION_KEY, JSON.stringify(direction));
+}
+
+export async function getActiveCampaignFromDB() {
+  const value = await getSettingFromDB(ACTIVE_CAMPAIGN_KEY);
+  return value
+    ? JSON.parse(value) as {
+      startDate: string;
+      targetDate?: string;
+      mainGoalId: string;
+      bossMilestoneId?: string;
+      gameRules: string;
+    } | null
+    : null;
+}
+
+export async function saveActiveCampaignInDB(campaign: {
+  startDate: string;
+  targetDate?: string;
+  mainGoalId: string;
+  bossMilestoneId?: string;
+  gameRules: string;
+} | null) {
+  if (campaign) {
+    await setSettingInDB(ACTIVE_CAMPAIGN_KEY, JSON.stringify(campaign));
+  } else {
+    await initDatabase();
+    db.run('BEGIN TRANSACTION;');
+    try {
+      execAll('DELETE FROM campaign_quests;');
+      execAll('DELETE FROM settings WHERE key = ?;', [ACTIVE_CAMPAIGN_KEY]);
+      db.run('COMMIT;');
+      scheduleSave();
+    } catch (error) {
+      db.run('ROLLBACK;');
+      throw error;
+    }
+  }
+}
+
+export async function getCampaignQuestsFromDB() {
+  await initDatabase();
+  const rows = queryRows('SELECT id, sourceType, sourceId, createdAt FROM campaign_quests ORDER BY createdAt ASC;');
+  return rows.map((row: any) => ({
+    id: row.id,
+    sourceType: row.sourceType as 'focus' | 'habit',
+    sourceId: row.sourceId,
+    createdAt: row.createdAt,
+  }));
+}
+
+export async function addCampaignQuestToDB(quest: {
+  id: string;
+  sourceType: 'focus' | 'habit';
+  sourceId: string;
+  createdAt: string;
+}) {
+  await initDatabase();
+  execAll(
+    'INSERT OR IGNORE INTO campaign_quests (id, sourceType, sourceId, createdAt) VALUES (?, ?, ?, ?);',
+    [quest.id, quest.sourceType, quest.sourceId, quest.createdAt],
+  );
+  const inserted = db.getRowsModified() > 0;
+  scheduleSave();
+  return inserted;
+}
+
+export async function removeCampaignQuestFromDB(id: string) {
+  await initDatabase();
+  execAll('DELETE FROM campaign_quests WHERE id = ?;', [id]);
+  scheduleSave();
+}
+
+export async function getExecutionProofsFromDB() {
+  await initDatabase();
+  const rows = queryRows('SELECT id, kind, content, createdAt, goalId, goalTitle FROM campaign_proofs ORDER BY createdAt DESC;');
+  return rows.map((row: any) => ({
+    id: row.id,
+    kind: row.kind as 'reflection' | 'result' | 'deliverable',
+    content: row.content,
+    createdAt: row.createdAt,
+    goalId: row.goalId ?? undefined,
+    goalTitle: row.goalTitle ?? undefined,
+  }));
+}
+
+export async function addExecutionProofToDB(proof: {
+  id: string;
+  kind: 'reflection' | 'result' | 'deliverable';
+  content: string;
+  createdAt: string;
+  goalId?: string;
+  goalTitle?: string;
+}) {
+  await initDatabase();
+  execAll(
+    'INSERT INTO campaign_proofs (id, kind, content, createdAt, goalId, goalTitle) VALUES (?, ?, ?, ?, ?, ?);',
+    [proof.id, proof.kind, proof.content, proof.createdAt, proof.goalId ?? null, proof.goalTitle ?? null],
+  );
+  scheduleSave();
+}
+
+export async function removeExecutionProofFromDB(id: string) {
+  await initDatabase();
+  execAll('DELETE FROM campaign_proofs WHERE id = ?;', [id]);
+  scheduleSave();
+}
+
+export async function clearCampaignData() {
+  await initDatabase();
+  execAll('DELETE FROM campaign_quests;');
+  execAll('DELETE FROM campaign_proofs;');
+  execAll('DELETE FROM settings WHERE key IN (?, ?);', [CAMPAIGN_DIRECTION_KEY, ACTIVE_CAMPAIGN_KEY]);
+  scheduleSave();
+}
+
 export async function exportDatabase() {
   await initDatabase();
   return db.export();
@@ -672,7 +834,7 @@ export async function clearCheckIns() {
 export async function getXPEventsFromDB() {
   await initDatabase();
   const rows = queryRows(
-    'SELECT id, date, type, amount, streakLength, description, createdAt FROM xp_events ORDER BY createdAt DESC;',
+    'SELECT id, date, type, amount, streakLength, description, createdAt, sourceType, sourceId FROM xp_events ORDER BY createdAt DESC;',
   );
   return rows.map((r: any) => ({
     id: r.id,
@@ -682,6 +844,8 @@ export async function getXPEventsFromDB() {
     streakLength: Number(r.streakLength),
     description: r.description,
     createdAt: r.createdAt,
+    sourceType: r.sourceType ?? undefined,
+    sourceId: r.sourceId ?? undefined,
   }));
 }
 
@@ -700,6 +864,28 @@ export async function addXPEventToDB(event: {
     [event.id, event.date, event.type, event.amount, event.streakLength, event.description, event.createdAt],
   );
   scheduleSave();
+}
+
+export async function addQuestXPEventToDB(event: {
+  id: string;
+  date: string;
+  type: 'daily-quest';
+  amount: number;
+  description: string;
+  createdAt: string;
+  sourceType: 'focus' | 'habit';
+  sourceId: string;
+}) {
+  await initDatabase();
+  execAll(
+    `INSERT OR IGNORE INTO xp_events
+      (id, date, type, amount, streakLength, description, createdAt, sourceType, sourceId)
+      VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?);`,
+    [event.id, event.date, event.type, event.amount, event.description, event.createdAt, event.sourceType, event.sourceId],
+  );
+  const inserted = db.getRowsModified() > 0;
+  scheduleSave();
+  return inserted;
 }
 
 export async function clearXPEvents() {

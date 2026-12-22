@@ -25,8 +25,18 @@ import {
   getNotesFromDB,
   getStreakHabitsFromDB,
   getSettingFromDB,
+  getCampaignDirectionFromDB,
+  getActiveCampaignFromDB,
+  getCampaignQuestsFromDB,
+  getExecutionProofsFromDB,
+  getXPEventsFromDB,
   getVisitDaysFromDB,
   clearVisitDays,
+  clearCampaignData,
+  clearXPEvents,
+  addCampaignQuestToDB,
+  addExecutionProofToDB,
+  addQuestXPEventToDB,
   deleteGoalFromDB,
   importDatabase,
   removeSettingFromDB,
@@ -38,6 +48,8 @@ import {
   recordVisitDayInDB,
   setSettingInDB,
   saveGoalInDB,
+  saveCampaignDirectionInDB,
+  saveActiveCampaignInDB,
 } from './sqlite';
 
 describe('SQLite persistence', () => {
@@ -50,6 +62,8 @@ describe('SQLite persistence', () => {
     await replaceNotesInDB([]);
     await replaceStreakHabitsInDB([]);
     await clearVisitDays();
+    await clearCampaignData();
+    await clearXPEvents();
     await removeSettingFromDB('startup-page');
   });
 
@@ -87,6 +101,178 @@ describe('SQLite persistence', () => {
     await expect(getGoalsFromDB()).resolves.toEqual([
       { id: 'goal-1', title: 'Keep my data', note: undefined, completed: false, createdAt: '2026-08-04T00:00:00.000Z' },
     ]);
+  });
+
+  it('round-trips campaign direction, quest links, proof, and quest XP in backups', async () => {
+    await saveCampaignDirectionInDB({
+      vision: 'Build a life with room for meaningful work.',
+      antiVision: 'Avoid living by default.',
+    });
+    await saveActiveCampaignInDB({
+      startDate: '2026-12-21',
+      targetDate: '2027-12-21',
+      mainGoalId: 'goal-quest',
+      bossMilestoneId: 'milestone-boss',
+      gameRules: 'Rest is part of the plan.',
+    });
+    await addCampaignQuestToDB({
+      id: 'quest-focus',
+      sourceType: 'focus',
+      sourceId: 'focus-1',
+      createdAt: '2026-12-21T08:00:00.000Z',
+    });
+    await addExecutionProofToDB({
+      id: 'proof-1',
+      kind: 'deliverable',
+      content: 'Finished the first draft.',
+      createdAt: '2026-12-21T09:00:00.000Z',
+      goalId: 'goal-quest',
+      goalTitle: 'Write a book',
+    });
+    await addQuestXPEventToDB({
+      id: 'xp-focus-1',
+      date: '2026-12-21',
+      type: 'daily-quest',
+      amount: 10,
+      description: 'Completed daily quest: Draft a chapter',
+      createdAt: '2026-12-21T09:30:00.000Z',
+      sourceType: 'focus',
+      sourceId: 'focus-1',
+    });
+
+    const backup = await exportDatabase();
+    await clearCampaignData();
+    await clearXPEvents();
+    await importDatabase(backup);
+
+    await expect(getCampaignDirectionFromDB()).resolves.toEqual({
+      vision: 'Build a life with room for meaningful work.',
+      antiVision: 'Avoid living by default.',
+    });
+    await expect(getActiveCampaignFromDB()).resolves.toEqual({
+      startDate: '2026-12-21',
+      targetDate: '2027-12-21',
+      mainGoalId: 'goal-quest',
+      bossMilestoneId: 'milestone-boss',
+      gameRules: 'Rest is part of the plan.',
+    });
+    await expect(getCampaignQuestsFromDB()).resolves.toEqual([{
+      id: 'quest-focus',
+      sourceType: 'focus',
+      sourceId: 'focus-1',
+      createdAt: '2026-12-21T08:00:00.000Z',
+    }]);
+    await expect(getExecutionProofsFromDB()).resolves.toEqual([{
+      id: 'proof-1',
+      kind: 'deliverable',
+      content: 'Finished the first draft.',
+      createdAt: '2026-12-21T09:00:00.000Z',
+      goalId: 'goal-quest',
+      goalTitle: 'Write a book',
+    }]);
+    await expect(getXPEventsFromDB()).resolves.toEqual([{
+      id: 'xp-focus-1',
+      date: '2026-12-21',
+      type: 'daily-quest',
+      amount: 10,
+      streakLength: 0,
+      description: 'Completed daily quest: Draft a chapter',
+      createdAt: '2026-12-21T09:30:00.000Z',
+      sourceType: 'focus',
+      sourceId: 'focus-1',
+    }]);
+  });
+
+  it('ends a campaign without clearing personal direction, proof, goals, or XP', async () => {
+    await saveCampaignDirectionInDB({ vision: 'Move with intention.', antiVision: 'Drift by default.' });
+    await saveActiveCampaignInDB({
+      startDate: '2026-12-21',
+      mainGoalId: 'goal-keep',
+      gameRules: 'Rest without guilt.',
+    });
+    await addCampaignQuestToDB({
+      id: 'quest-to-clear',
+      sourceType: 'focus',
+      sourceId: 'focus-to-clear',
+      createdAt: '2026-12-21T08:00:00.000Z',
+    });
+    await addExecutionProofToDB({
+      id: 'proof-to-keep',
+      kind: 'reflection',
+      content: 'I made progress.',
+      createdAt: '2026-12-21T09:00:00.000Z',
+      goalId: 'goal-keep',
+      goalTitle: 'Keep this record',
+    });
+
+    await saveActiveCampaignInDB(null);
+
+    await expect(getActiveCampaignFromDB()).resolves.toBeNull();
+    await expect(getCampaignQuestsFromDB()).resolves.toEqual([]);
+    await expect(getCampaignDirectionFromDB()).resolves.toEqual({
+      vision: 'Move with intention.',
+      antiVision: 'Drift by default.',
+    });
+    await expect(getExecutionProofsFromDB()).resolves.toHaveLength(1);
+  });
+
+  it('awards linked focus and habit quest XP only once per eligible completion', async () => {
+    const focusAward = {
+      id: 'xp-focus-first',
+      date: '2026-12-21',
+      type: 'daily-quest' as const,
+      amount: 10,
+      description: 'Focus quest complete',
+      createdAt: '2026-12-21T09:00:00.000Z',
+      sourceType: 'focus' as const,
+      sourceId: 'focus-one-time',
+    };
+    const habitAward = {
+      ...focusAward,
+      id: 'xp-habit-first',
+      sourceType: 'habit' as const,
+      sourceId: 'habit-repeatable',
+    };
+
+    await expect(addQuestXPEventToDB(focusAward)).resolves.toBe(true);
+    await expect(addQuestXPEventToDB({ ...focusAward, id: 'xp-focus-duplicate', date: '2026-12-22' })).resolves.toBe(false);
+    await expect(addQuestXPEventToDB(habitAward)).resolves.toBe(true);
+    await expect(addQuestXPEventToDB({ ...habitAward, id: 'xp-habit-duplicate' })).resolves.toBe(false);
+    await expect(addQuestXPEventToDB({ ...habitAward, id: 'xp-habit-next-day', date: '2026-12-22' })).resolves.toBe(true);
+    await expect(getXPEventsFromDB()).resolves.toHaveLength(3);
+  });
+
+  it('adds quest source columns to legacy XP tables without rewriting prior events', async () => {
+    const SQL = await initSqlJs({ locateFile: () => sqlWasmPath });
+    const legacyDatabase = new SQL.Database();
+    legacyDatabase.run(`
+      CREATE TABLE xp_events (
+        id TEXT PRIMARY KEY,
+        date TEXT NOT NULL,
+        type TEXT NOT NULL,
+        amount INTEGER NOT NULL,
+        streakLength INTEGER NOT NULL,
+        description TEXT NOT NULL,
+        createdAt TEXT NOT NULL
+      );
+      INSERT INTO xp_events (id, date, type, amount, streakLength, description, createdAt)
+      VALUES ('legacy-xp', '2026-10-10', 'check-in-streak', 12, 2, 'Legacy check-in', '2026-10-10T08:00:00.000Z');
+    `);
+
+    await importDatabase(legacyDatabase.export());
+
+    await expect(getXPEventsFromDB()).resolves.toEqual([{
+      id: 'legacy-xp',
+      date: '2026-10-10',
+      type: 'check-in-streak',
+      amount: 12,
+      streakLength: 2,
+      description: 'Legacy check-in',
+      createdAt: '2026-10-10T08:00:00.000Z',
+      sourceType: undefined,
+      sourceId: undefined,
+    }]);
+    legacyDatabase.close();
   });
 
   it('clears the legacy glasses count once while preserving other health metrics', async () => {

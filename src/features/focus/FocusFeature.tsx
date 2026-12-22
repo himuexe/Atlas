@@ -1,10 +1,35 @@
+import { useState } from 'react';
 import { useFocus } from './FocusContext';
+import { useCampaignContext } from '../campaign/CampaignContext';
 import { FocusInputForm } from './FocusInputForm';
 import { FocusItemCard } from './FocusItemCard';
 import { AnimatePresence } from 'motion/react';
 
 export function FocusFeature() {
   const { items, addItem, toggleCompletion, removeItem, completedCount, canAddItem, maxItems } = useFocus();
+  const { activeCampaign, quests, recordQuestCompletion } = useCampaignContext();
+  const [questError, setQuestError] = useState('');
+  const [questMessage, setQuestMessage] = useState('');
+
+  const handleToggle = (id: string) => {
+    const item = items.find((candidate) => candidate.id === id);
+    toggleCompletion(id);
+    setQuestMessage('');
+    setQuestError('');
+    if (!item || !activeCampaign) return;
+    if (!quests.some((quest) => quest.sourceType === 'focus' && quest.sourceId === id)) return;
+    if (item.completed) {
+      setQuestMessage('Focus item reopened. XP already earned is kept.');
+      return;
+    }
+
+    void recordQuestCompletion('focus', id, item.title)
+      .then(() => setQuestMessage('Campaign quest completed · +10 XP.'))
+      .catch((error: unknown) => {
+        console.error('Failed to award Focus quest XP', error);
+        setQuestError('The Focus item was completed, but its quest XP could not be saved.');
+      });
+  };
 
   return (
     <div className="focus-page focus-feature space-y-6">
@@ -15,6 +40,8 @@ export function FocusFeature() {
           Keep your day centered on a small set of meaningful actions. Mark tasks complete as you make progress.
         </p>
       </header>
+      {questError ? <p role="alert" className="text-sm text-red-200">{questError}</p> : null}
+      {questMessage ? <p role="status" aria-live="polite" className="text-sm text-zinc-300">{questMessage}</p> : null}
 
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
@@ -48,7 +75,7 @@ export function FocusFeature() {
                     <FocusItemCard
                       key={item.id}
                       item={item}
-                      onToggle={toggleCompletion}
+                      onToggle={handleToggle}
                       onRemove={removeItem}
                     />
                   ))}

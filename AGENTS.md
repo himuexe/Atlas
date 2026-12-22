@@ -117,7 +117,7 @@ Never skip the design phase.
 
 # Scope
 
-Current Version (V1)
+Current Version (V1 core with active Campaign development)
 
 Allowed:
 
@@ -127,6 +127,7 @@ Allowed:
 - Journal
 - Streak Counter
 - Settings
+- Campaign: personal direction, one active campaign, linked execution quests, proof of execution, and private non-punitive progression
 
 Avoid introducing:
 
@@ -135,7 +136,7 @@ Avoid introducing:
 - AI Features
 - Cloud Sync
 - Notifications
-- Gamification
+- Punitive or social gamification (no XP loss, leaderboards, or pressure-heavy streak mechanics)
 - Analytics
 
 If a requested feature expands beyond V1, discuss it first.

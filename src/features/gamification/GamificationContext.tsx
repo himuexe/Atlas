@@ -7,6 +7,7 @@ import {
   removeCheckInFromDB,
   getXPEventsFromDB,
   addXPEventToDB,
+  addQuestXPEventToDB,
   getMilestonesFromDB,
   unlockMilestoneInDB,
   initializeMilestonesInDB,
@@ -16,6 +17,8 @@ import {
 } from '../../lib/persistence/sqlite';
 import { useStreaksContext } from '../streaks/StreakContext';
 import { useFocus } from '../focus/FocusContext';
+import { getLocalDateKey } from '../streaks/utils';
+import { QuestSourceType } from '../campaign/types';
 
 interface GamificationContextType {
   checkIn: CheckIn | null;
@@ -29,6 +32,7 @@ interface GamificationContextType {
   removeCheckIn: (date: string) => Promise<void>;
   reset: () => Promise<void>;
   getTodayCheckIn: () => CheckIn | null;
+  awardDailyQuestXP: (sourceType: QuestSourceType, sourceId: string, title: string) => Promise<void>;
 }
 
 const GamificationContext = createContext<GamificationContextType | undefined>(undefined);
@@ -210,6 +214,35 @@ export function GamificationProvider({ children }: { children: ReactNode }) {
     return checkIns.find((c) => c.date === today) || null;
   }, [checkIns]);
 
+  const awardDailyQuestXP = useCallback(async (
+    sourceType: QuestSourceType,
+    sourceId: string,
+    title: string,
+  ) => {
+    const now = new Date();
+    const date = getLocalDateKey(now);
+    const event: XPEvent = {
+      id: `quest-${sourceType}-${sourceId}-${date}`,
+      date,
+      type: 'daily-quest',
+      amount: 10,
+      streakLength: 0,
+      description: `Completed daily quest: ${title}`,
+      createdAt: now.toISOString(),
+      sourceType,
+      sourceId,
+    };
+    const inserted = await addQuestXPEventToDB({
+      ...event,
+      type: 'daily-quest',
+      sourceType,
+      sourceId,
+    });
+    if (inserted) {
+      setXPEvents((current) => [event, ...current]);
+    }
+  }, []);
+
   const streaks = calculateAllStreaks();
   const level = calculateLevel();
   const unlockedMilestones = milestones.filter((m) => m.unlockedAt !== null);
@@ -228,6 +261,7 @@ export function GamificationProvider({ children }: { children: ReactNode }) {
         removeCheckIn,
         reset,
         getTodayCheckIn,
+        awardDailyQuestXP,
       }}
     >
       {children}

@@ -19,11 +19,13 @@ export interface CheckIn {
 export interface XPEvent {
   id: string;
   date: string; // YYYY-MM-DD
-  type: 'check-in-streak' | 'habit-streak' | 'focus-streak';
+  type: string;
   amount: number;
   streakLength: number; // current streak length at time of earning
   description: string;
   createdAt: string;
+  sourceType?: 'focus' | 'habit';
+  sourceId?: string;
 }
 
 /**
